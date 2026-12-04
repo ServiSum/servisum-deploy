@@ -1,0 +1,21 @@
+# Stack `servisum-web` no Portainer (git-based, webhook de redeploy chamado pelo GitHub Actions
+# de ServiSum/frontend-backstage).
+#
+# NEXT_PUBLIC_API_URL NÃO entra aqui: é compilado no bundle no build da imagem (workflow do
+# frontend). O front fala com a API pelo domínio público, não pela rede Docker.
+# NUNCA coloque valores secretos aqui (repo público).
+services:
+  web:
+    image: ghcr.io/servisum/frontend-backstage:latest
+    container_name: servisum-frontend
+    restart: always
+    environment:
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '3001:3001'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3001/auth > /dev/null || exit 1']
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3

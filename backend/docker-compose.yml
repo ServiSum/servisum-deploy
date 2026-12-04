@@ -1,0 +1,40 @@
+# Stack `servisum-api` no Portainer (git-based, webhook de redeploy chamado pelo GitHub Actions
+# de ServiSum/servsoft-backend). Só a API: o banco (`mysql-db`) e o `gotenberg` continuam na stack
+# `servisum-backend`, e esta stack entra na rede dela.
+#
+# NUNCA coloque valores aqui (repo público): toda variável vem das env vars da stack no Portainer.
+# Migrations: o container roda `prisma migrate deploy` no boot (CMD do Dockerfile do backend).
+services:
+  app:
+    image: ghcr.io/servisum/servsoft-backend:latest
+    container_name: nestjs-app
+    restart: always
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_SECURE: ${EMAIL_SECURE}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_PASS: ${EMAIL_PASS}
+      EMAIL_FROM: ${EMAIL_FROM}
+      EMAIL_MAX_RETRIES: ${EMAIL_MAX_RETRIES}
+      FRONTEND_URL: ${FRONTEND_URL}
+      GOTENBERG_URL: ${GOTENBERG_URL}
+      PLATFORM_TENANT_ID: ${PLATFORM_TENANT_ID}
+      PLATFORM_ADMIN_KEY: ${PLATFORM_ADMIN_KEY:-}
+    ports:
+      - '3000:3000'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health > /dev/null || exit 1']
+      interval: 30s
+      timeout: 5s
+      start_period: 180s
+      retries: 3
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    external: true
+    name: servisum-backend_app-network
